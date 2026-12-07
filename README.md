@@ -86,8 +86,8 @@ python tests/test_typed_reach_nn.py            # 4 tests
 python examples/brackets.py typed_cr 1 2000    # one run (about 3 min on one CPU thread)
 ```
 
-Requires torch, numpy and [range-maps](https://github.com/PureTearsDropped/range-maps) ≥ 1.5 (the `develop` branch until 1.5 is released). In floating point a saturated softmax can round `s`
-to ±1, and a softsign weight to ±1 for |v| > 1.6·10⁷.
+Requires torch, numpy and [range-maps](https://github.com/PureTearsDropped/range-maps) ≥ 1.5.0 (DOI 10.5281/zenodo.24943141). In floating point a saturated softmax can round `p`
+to 0 or 1 (`read_typed` keeps it below 1), and a softsign weight to ±1 for |v| > 1.6·10⁷.
 
 ## Related
 
