@@ -1,0 +1,1 @@
+{"kind": "typed", "seed": 8, "n_train": 20000, "steps": 4000, "thr": 1.0, "asked": 7699627, "refuted": 812949, "miss": 0.00016416738917418672, "miss_rare": 0.0, "false": 0.00017344800173448003, "false_wrongclose": 0.00017129153819801302}

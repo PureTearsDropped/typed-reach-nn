@@ -1,0 +1,1 @@
+{"kind": "softmax", "seed": 2, "n_train": 2000, "steps": 4000, "thr": 0.00012406372316217, "asked": 0, "refuted": 0, "miss": 0.24614465653811193, "miss_rare": 0.44040998299397893, "false": 0.08305255327528115, "false_wrongclose": 0.11104331909701037}

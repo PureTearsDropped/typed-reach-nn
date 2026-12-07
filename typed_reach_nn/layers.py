@@ -1,0 +1,72 @@
+# ⚠️ 生成AI使用・要検証 / AI-assisted; verify.
+"""Layers whose weights live in (−1, 1) and whose hidden values are carried as two [0, 1) halves."""
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+
+class SoftsignLinear(nn.Module):
+    """Linear map with weights w = v / (1 + |v|) ∈ (−1, 1) (bias unbounded)."""
+
+    def __init__(self, d_in, d_out):
+        super().__init__()
+        w0 = torch.randn(d_out, d_in) / d_in ** 0.5
+        self.v = nn.Parameter(w0 / (1 - w0.abs()).clamp_min(1e-3))
+        self.b = nn.Parameter(torch.zeros(d_out))
+
+    @property
+    def weight(self):
+        return self.v / (1 + self.v.abs())
+
+    def forward(self, x):
+        return x @ self.weight.T + self.b
+
+
+def half01(z):
+    """[0, 1): n / (1 + n) with n = relu(z) (0 is reached, 1 is not)."""
+    n = F.relu(z)
+    return n / (1 + n)
+
+
+class SplitFFN(nn.Module):
+    """Feed-forward block: the positive and negative parts of each hidden unit are carried
+    separately, each in [0, 1); both linear maps have weights in (−1, 1)."""
+
+    def __init__(self, d, hidden):
+        super().__init__()
+        self.fc, self.proj = SoftsignLinear(d, hidden), SoftsignLinear(2 * hidden, d)
+
+    def forward(self, x):
+        z = self.fc(x)
+        return self.proj(torch.cat([half01(z), half01(-z)], -1))
+
+
+class _Block(nn.Module):
+    def __init__(self, d, heads, hidden):
+        super().__init__()
+        self.l1, self.l2 = nn.LayerNorm(d), nn.LayerNorm(d)
+        self.att = nn.MultiheadAttention(d, heads, batch_first=True)
+        self.ff = SplitFFN(d, hidden)
+
+    def forward(self, x, mask):
+        h = self.l1(x)
+        x = x + self.att(h, h, h, attn_mask=mask, need_weights=False)[0]
+        return x + self.ff(self.l2(x))
+
+
+class TinyTransformer(nn.Module):
+    """Causal transformer body (pre-LN, SplitFFN). Returns hidden states of size d."""
+
+    def __init__(self, vocab, max_len, d=64, layers=2, heads=4, hidden=171):
+        super().__init__()
+        self.e, self.p = nn.Embedding(vocab, d), nn.Embedding(max_len, d)
+        self.blocks = nn.ModuleList([_Block(d, heads, hidden) for _ in range(layers)])
+        self.ln = nn.LayerNorm(d)
+
+    def forward(self, x):
+        T = x.shape[1]
+        mask = torch.triu(torch.ones(T, T, dtype=torch.bool, device=x.device), 1)
+        h = self.e(x) + self.p(torch.arange(T, device=x.device))
+        for b in self.blocks:
+            h = b(h, mask)
+        return self.ln(h)
