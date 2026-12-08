@@ -4,15 +4,20 @@
 
 ⚠️ 生成AI使用・要検証 / AI-assisted; verify.
 
-Next-token outputs of three types, each trained only from where it can be certain, and a network
-whose weights live in (−1, 1):
+Next-token outputs of three types, each trained only from where it can be certain. The outputs and
+their training (`heads.py`, `losses.py`) sit on top of any network. The package also has a
+feed-forward block, `SplitFFN`, whose hidden units are positive/negative halves in [0, 1) and whose
+weights are in (−1, 1), and `TinyTransformer`, a small body for trying them out. In
+`TinyTransformer` only the feed-forward block is `SplitFFN`; the embeddings, attention, residual
+connections, LayerNorm and the linear map of `TypedHeads` are ordinary PyTorch layers with
+unbounded weights.
 
 | output | range | reached end | open end | learned from |
 | --- | --- | --- | --- | --- |
 | refutation `r` | [−1, 0) | −1: the token may not come | 0 | a checker's certain "no" |
 | confirmation `c` | (0, 1] | 1: the token may come | 0 | data (the token came) |
 | statistic `p` | [0, 1) | 0 only from a refutation | 1 | data (cross-entropy), the softmax probability |
-| weights | (−1, 1) | — | both | `w = v / (1 + \|v\|)` |
+| weights of `SplitFFN` | (−1, 1) | — | both | `w = v / (1 + \|v\|)` |
 
 The two decided outputs are kept apart. **No evidence is not a refutation**: a token that never came
 in the data keeps `c` below 1 (undecided), it is not pushed to "may not come". A refutation comes
