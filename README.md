@@ -100,6 +100,11 @@ to 0 or 1 (`read_typed` keeps it below 1), and a softsign weight to ±1 for |v| 
 Here the two decided outputs are separate per token, each read by reaching its end, and each
 trained only from its own source of certainty.
 
+## History
+
+- 1.0.1: fixes CITATION.cff (it did not parse as YAML, so the 1.0.0 release was not archived on Zenodo). Code unchanged from 1.0.0.
+- 1.0.0: first release.
+
 ## License
 
 0BSD.

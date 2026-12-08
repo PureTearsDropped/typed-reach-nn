@@ -5,10 +5,10 @@ title: "typed-reach-nn: next-token outputs typed as refutation [−1, 0), confir
 authors:
   - name: "PureTearsDropped"
 license: 0BSD
-version: "1.0.0"
+version: "1.0.1"
 date-released: "2026-12-08"
 repository-code: "https://github.com/PureTearsDropped/typed-reach-nn"
-abstract: "Output heads for next-token models with three types per token: a refutation in [−1, 0) that reaches −1 when the token may not come, a confirmation in (0, 1] that reaches 1 when the token may come, and a statistic p in [0, 1), the probability itself, that only ranks choices (0, "never comes", only from a refutation; 1 is never reached). Each is trained only from where it can be certain: confirmation and statistic from data, refutation from a checker's certain answers; no evidence is kept apart from refutation, and a checker's pass confirms nothing. Includes a linear layer with weights in (−1, 1), a feed-forward block that carries positive and negative parts in [0, 1), a small causal transformer, the loss, the choice of tokens to ask a checker, and the rule for drawing tokens (confirmed, else not refuted, ranked by the statistic). An example measures misses and false allows on a bracket language whose allowed sets are known. PyTorch."
+abstract: "Output heads for next-token models with three types per token: a refutation in [−1, 0) that reaches −1 when the token may not come, a confirmation in (0, 1] that reaches 1 when the token may come, and a statistic p in [0, 1), the probability itself, that only ranks choices (0, 'never comes', only from a refutation; 1 is never reached). Each is trained only from where it can be certain: confirmation and statistic from data, refutation from a checker's certain answers; no evidence is kept apart from refutation, and a checker's pass confirms nothing. Includes a linear layer with weights in (−1, 1), a feed-forward block that carries positive and negative parts in [0, 1), a small causal transformer, the loss, the choice of tokens to ask a checker, and the rule for drawing tokens (confirmed, else not refuted, ranked by the statistic). An example measures misses and false allows on a bracket language whose allowed sets are known. PyTorch."
 keywords:
   - "language model"
   - "output layer"

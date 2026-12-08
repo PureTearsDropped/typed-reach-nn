@@ -5,4 +5,4 @@ from .layers import SoftsignLinear, SplitFFN, TinyTransformer
 from .heads import TypedHeads, confirmation, refutation, statistic, choose
 from .losses import typed_loss, pick_queries
 
-__version__ = '1.0.0'
+__version__ = '1.0.1'
