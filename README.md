@@ -1,5 +1,7 @@
 # typed-reach-nn
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24968386.svg)](https://doi.org/10.5281/zenodo.24968386)
+
 ⚠️ 生成AI使用・要検証 / AI-assisted; verify.
 
 Next-token outputs of three types, each trained only from where it can be certain, and a network
@@ -99,6 +101,10 @@ to 0 or 1 (`read_typed` keeps it below 1), and a softsign weight to ±1 for |v| 
 
 Here the two decided outputs are separate per token, each read by reaching its end, and each
 trained only from its own source of certainty.
+
+## Citation
+
+See [CITATION.cff](CITATION.cff). DOI for 1.0.1: [10.5281/zenodo.24968386](https://doi.org/10.5281/zenodo.24968386).
 
 ## History
 
