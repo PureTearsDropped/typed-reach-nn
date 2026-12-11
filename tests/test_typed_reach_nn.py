@@ -50,6 +50,27 @@ def test_split_ffn_halves():
     assert f(torch.randn(3, 8)).shape == (3, 8)
 
 
+
+def test_split_ffn_step_given_from_outside():
+    """the function after the split can be chosen, and has its inverse"""
+    from range_maps import sheets as S
+    torch.manual_seed(0)
+    x = torch.randn(3, 8)
+    torch.manual_seed(1); f0 = SplitFFN(8, 5)
+    torch.manual_seed(1); f1 = SplitFFN(8, 5, S.Recip())
+    assert torch.allclose(f0(x), f1(x), atol=1e-6)                   # Recip is the default n / (1 + n)
+    for name in ('recip', 'tanh', 'exp', 'atan', 'root', 'power2'):
+        f = SplitFFN(8, 5, S.step_of(name)); z = f.fc(x)
+        up, down = f.halves(z)
+        assert ((up >= 0) & (up < 1) & (down >= 0) & (down < 1) & ((up == 0) | (down == 0))).all()
+        assert torch.allclose(f.amounts(up, down), z, atol=1e-4)     # the inverse gives z back
+        assert f(x).shape == (3, 8)
+    up, down = f0.halves(f0.fc(x))
+    assert torch.allclose(f0.amounts(up, down), f0.fc(x), atol=1e-4)
+    b = TinyTransformer(10, 12, d=16, layers=1, heads=2, hidden=8, step=S.Tanh())
+    assert b(torch.randint(0, 10, (2, 7))).shape == (2, 7, 16)
+
+
 def test_choose():
     s = torch.tensor([[.4, .7, .1, .3]])                             # p
     c = torch.tensor([[1., .3, 1., .2]])

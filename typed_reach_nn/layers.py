@@ -30,23 +30,39 @@ def half01(z):
 
 class SplitFFN(nn.Module):
     """Feed-forward block: the positive and negative parts of each hidden unit are carried
-    separately, each in [0, 1); both linear maps have weights in (−1, 1)."""
+    separately, each in [0, 1); both linear maps have weights in (−1, 1).
 
-    def __init__(self, d, hidden):
+    ``step``: the function applied to each part after the split, as an object with
+    ``fwd`` (amount in [0, ∞) → [0, 1)) and ``inv`` (back), e.g. a ``Step`` of
+    ``range_maps.sheets`` (``Recip``, ``Tanh``, ``Exp``, ``Atan``, ``Root``, ``Power``).
+    None: n / (1 + n) (``half01``, the same as ``Recip``)."""
+
+    def __init__(self, d, hidden, step=None):
         super().__init__()
+        self.step = step
         self.fc, self.proj = SoftsignLinear(d, hidden), SoftsignLinear(2 * hidden, d)
 
+    def halves(self, z):
+        """The two parts of z, each in [0, 1); one of them is 0."""
+        if self.step is None:
+            return half01(z), half01(-z)
+        return self.step.fwd(F.relu(z)), self.step.fwd(F.relu(-z))
+
+    def amounts(self, up, down):
+        """The inverse of ``halves``: the signed values the two parts came from."""
+        inv = (lambda p: p / (1 - p)) if self.step is None else self.step.inv
+        return inv(up) - inv(down)
+
     def forward(self, x):
-        z = self.fc(x)
-        return self.proj(torch.cat([half01(z), half01(-z)], -1))
+        return self.proj(torch.cat(self.halves(self.fc(x)), -1))
 
 
 class _Block(nn.Module):
-    def __init__(self, d, heads, hidden):
+    def __init__(self, d, heads, hidden, step=None):
         super().__init__()
         self.l1, self.l2 = nn.LayerNorm(d), nn.LayerNorm(d)
         self.att = nn.MultiheadAttention(d, heads, batch_first=True)
-        self.ff = SplitFFN(d, hidden)
+        self.ff = SplitFFN(d, hidden, step)
 
     def forward(self, x, mask):
         h = self.l1(x)
@@ -55,12 +71,13 @@ class _Block(nn.Module):
 
 
 class TinyTransformer(nn.Module):
-    """Causal transformer body (pre-LN, SplitFFN). Returns hidden states of size d."""
+    """Causal transformer body (pre-LN, SplitFFN). Returns hidden states of size d.
+    ``step``: passed to every SplitFFN (None: n / (1 + n))."""
 
-    def __init__(self, vocab, max_len, d=64, layers=2, heads=4, hidden=171):
+    def __init__(self, vocab, max_len, d=64, layers=2, heads=4, hidden=171, step=None):
         super().__init__()
         self.e, self.p = nn.Embedding(vocab, d), nn.Embedding(max_len, d)
-        self.blocks = nn.ModuleList([_Block(d, heads, hidden) for _ in range(layers)])
+        self.blocks = nn.ModuleList([_Block(d, heads, hidden, step) for _ in range(layers)])
         self.ln = nn.LayerNorm(d)
 
     def forward(self, x):

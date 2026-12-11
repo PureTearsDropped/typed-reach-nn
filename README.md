@@ -12,6 +12,13 @@ weights are in (−1, 1), and `TinyTransformer`, a small body for trying them ou
 connections, LayerNorm and the linear map of `TypedHeads` are ordinary PyTorch layers with
 unbounded weights.
 
+The function applied to each half after the split can be given from outside:
+`SplitFFN(d, hidden, step=...)` / `TinyTransformer(..., step=...)` take an object with `fwd`
+(an amount in [0, ∞) → [0, 1)) and `inv` (back), such as a `Step` of `range_maps.sheets` on the
+develop branch of range-maps (`Recip`, `Tanh`, `Exp`, `Atan`, `Root`, `Power(k)`). The default
+(`step=None`) is n / (1 + n) as before; `halves(z)` and `amounts(up, down)` are the activation
+and its inverse.
+
 | output | range | reached end | open end | learned from |
 | --- | --- | --- | --- | --- |
 | refutation `r` | [−1, 0) | −1: the token may not come | 0 | a checker's certain "no" |
@@ -89,7 +96,7 @@ Results (`examples/results/`, 8 seeds, mean / worst; 4,000 steps; test on 2,000 
 ## Checks
 
 ```
-python tests/test_typed_reach_nn.py            # 4 tests
+python tests/test_typed_reach_nn.py            # 6 tests (the step test needs range_maps.sheets: range-maps develop)
 python examples/brackets.py typed_cr 1 2000    # one run (about 3 min on one CPU thread)
 ```
 
