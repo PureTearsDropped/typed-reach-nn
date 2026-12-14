@@ -19,6 +19,18 @@ develop branch of range-maps (`Recip`, `Tanh`, `Exp`, `Atan`, `Root`, `Power(k)`
 (`step=None`) is n / (1 + n) as before; `halves(z)` and `amounts(up, down)` are the activation
 and its inverse.
 
+A gate can be put after the split, before the output map: `SplitFFN(d, hidden, gate=...)` /
+`TinyTransformer(..., gate=...)` with `'sigmoid'` (`SigmoidGate`: g = a · σ(v a + b) per hidden part,
+v and b learnt from 0), `'scale'` (`ScaleGate`: g = a · σ(b)) or a function width → module. A gate
+must keep [0, 1) (a ∈ [0, 1) → g ∈ [0, 1); it never turns the sign). The default (`gate=None`) is
+no gate, as before. In one small check outside this repository (a two-layer MLP of this form on the
+sklearn digits, bags read with the reaching output, "every image even", bags of up to 500 images,
+16 seeds) the sigmoid gate kept every seed above 97% where the ungated block lost 6 of 16 seeds;
+the learnt gates hardly vary with a (they act mostly as a factor of about 0.6–0.7 per unit). With
+4 or 8 layers no form tried there (with or without the gate, nor ordinary activations with
+LayerNorm and residual connections) held on that task. It has not been measured in
+`TinyTransformer` yet.
+
 | output | range | reached end | open end | learned from |
 | --- | --- | --- | --- | --- |
 | refutation `r` | [−1, 0) | −1: the token may not come | 0 | a checker's certain "no" |
@@ -96,7 +108,7 @@ Results (`examples/results/`, 8 seeds, mean / worst; 4,000 steps; test on 2,000 
 ## Checks
 
 ```
-python tests/test_typed_reach_nn.py            # 6 tests (the step test needs range_maps.sheets: range-maps develop)
+python tests/test_typed_reach_nn.py            # 7 tests (the step test needs range_maps.sheets: range-maps develop)
 python examples/brackets.py typed_cr 1 2000    # one run (about 3 min on one CPU thread)
 ```
 

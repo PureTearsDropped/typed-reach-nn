@@ -71,6 +71,30 @@ def test_split_ffn_step_given_from_outside():
     assert b(torch.randint(0, 10, (2, 7))).shape == (2, 7, 16)
 
 
+def test_split_ffn_gate():
+    """a gate after the split keeps [0, 1); no gate is the default and unchanged"""
+    from typed_reach_nn import SigmoidGate
+    torch.manual_seed(0)
+    x = torch.randn(4, 8)
+    torch.manual_seed(1); f0 = SplitFFN(8, 5)
+    torch.manual_seed(1); fg = SplitFFN(8, 5, gate='sigmoid')
+    a = torch.cat(f0.halves(f0.fc(x)), -1)
+    g = fg.gate(a)
+    assert torch.allclose(g, a / 2)                                  # v = b = 0: every gate is 1/2
+    with torch.no_grad():
+        fg.gate.v.normal_(0, 5); fg.gate.b.normal_(0, 5)
+    g = fg.gate(torch.rand(1000, 10) * 0.999)
+    assert ((g >= 0) & (g < 1)).all()
+    assert torch.allclose(fg.gate(torch.zeros(3, 10)), torch.zeros(3, 10))
+    fg(x).sum().backward()
+    assert fg.gate.v.grad is not None and fg.gate.b.grad is not None
+    fs = SplitFFN(8, 5, gate='scale'); assert fs(x).shape == (4, 8)
+    fc = SplitFFN(8, 5, gate=lambda w: SigmoidGate(w)); assert isinstance(fc.gate, SigmoidGate)
+    b = TinyTransformer(10, 12, d=16, layers=2, heads=2, hidden=8, gate='sigmoid')
+    assert b.blocks[0].ff.gate is not b.blocks[1].ff.gate              # each block has its own gate
+    assert b(torch.randint(0, 10, (2, 7))).shape == (2, 7, 16)
+
+
 def test_choose():
     s = torch.tensor([[.4, .7, .1, .3]])                             # p
     c = torch.tensor([[1., .3, 1., .2]])
